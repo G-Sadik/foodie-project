@@ -6,61 +6,65 @@ pipeline {
     }
     environment {
         SCANNER_HOME = tool 'sonar'
-        IMAGE = 'sadik18/foodie:1'
     }
     stages {
-        stage('Clean') {
-            steps { cleanWs() }
+        stage('cleanWS') {
+            steps {
+                cleanWs()
+            }
         }
         stage('Code') {
-            steps { git 'https://github.com/ramyachetty/zomato-project1.git' }
+            steps {
+                git 'https://github.com/ramyachetty/zomato-project1.git'
+            }
         }
-        stage('Sonar Scan') {
+        stage('QAT') {
             steps {
                 withSonarQubeEnv('sonar') {
-                    sh '$SCANNER_HOME/bin/sonar-scanner -Dsonar.projectName=foodie -Dsonar.projectKey=foodie'
+                    sh """$SCANNER_HOME/bin/sonar-scanner \
+                    -Dsonar.projectName=foodie \
+                    -Dsonar.projectKey=foodie"""
                 }
             }
         }
-        stage('Quality Gate') {
+        stage('install-dependencies') {
             steps {
-                timeout(time: 10, unit: 'MINUTES') {
-                    waitForQualityGate abortPipeline: false
-                }
+                sh 'npm install'
             }
         }
-        stage('Install Dependencies') {
-            steps { sh 'npm install' }
-        }
-        stage('Dependency Check') {
+        stage('dp-check') {
             steps {
-                dependencyCheck additionalArguments: '--scan ./ --disableYarnAudit --disableNodeAudit',
-                    nvdCredentialsId: 'nvd-key', odcInstallation: 'dp-check'
+                dependencyCheck additionalArguments: '--scan ./ --disableYarnAudit --disableNodeAudit', nvdCredentialsId: 'nvd-key', odcInstallation: 'dp-check'
                 dependencyCheckPublisher pattern: '**/dependency-check-report.xml'
             }
         }
-        stage('Trivy File Scan') {
-            steps { sh 'trivy fs . > trivyfs.txt' }
+        stage('image-build') {
+            steps {
+                sh 'docker build -t sadik18/foodie:2 .'
+            }
         }
-        stage('Build Image') {
-            steps { sh 'docker build -t $IMAGE .' }
+        stage('trivy-fs') {
+            steps {
+                sh 'trivy fs . > trivyfs.txt'
+            }
         }
-        stage('Trivy Image Scan') {
-            steps { sh 'trivy image $IMAGE' }
+        stage('image-scan') {
+            steps {
+                sh 'trivy image sadik18/foodie:2'
+            }
         }
-        stage('Push Image') {
+        stage('image-push') {
             steps {
                 script {
                     withDockerRegistry(credentialsId: 'dockerhub') {
-                        sh 'docker push $IMAGE'
+                        sh 'docker push sadik18/foodie:2'
                     }
                 }
             }
         }
-        stage('Deploy') {
+        stage('deploy-container') {
             steps {
-                sh 'docker rm -f foodie || true'
-                sh 'docker run -d --name foodie -p 3000:3000 $IMAGE'
+                sh 'docker run -itd --name foodie-v1 -p 3000:3000 sadik18/foodie:2'
             }
         }
     }
