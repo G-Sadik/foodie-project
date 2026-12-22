@@ -15,7 +15,7 @@ pipeline {
         }
         stage('Code') {
             steps {
-                git 'https://github.com/ramyachetty/zomato-project1.git'
+                git 'https://github.com/G-Sadik/foodie-project.git'
             }
         }
         stage('QAT') {
