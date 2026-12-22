@@ -13,7 +13,7 @@ pipeline {
             steps { cleanWs() }
         }
         stage('Code') {
-            steps { git 'https://github.com/G-Sadik/foodie-project.git' }
+            steps { git 'https://github.com/ramyachetty/zomato-project1.git' }
         }
         stage('Sonar Scan') {
             steps {
