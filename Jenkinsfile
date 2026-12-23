@@ -64,7 +64,7 @@ pipeline {
         }
         stage('deploy-container') {
             steps {
-                sh 'docker run -itd --name foodie-v1 -p 3000:3000 sadik18/foodie:2'
+                sh 'docker run -itd --name foodie-v2 -p 3000:3000 sadik18/foodie:2'
             }
         }
     }
