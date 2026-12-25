@@ -1,6 +1,8 @@
 services:
   foodie-app:
-    build: ./public
+    build:
+      context: .
+      dockerfile: public/dockerfile
     image: ${IMAGE_FULL}
     container_name: ${CONTAINER_NAME}
     ports:
