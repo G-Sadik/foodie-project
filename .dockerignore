@@ -1,0 +1,22 @@
+# Dependencies (installed fresh inside the container via npm install)
+node_modules
+
+# Git history
+.git
+.gitignore
+
+# Secrets & environment files
+.env
+.env.*
+
+# CI/CD & Compose files (not needed inside the running app)
+Jenkinsfile
+docker-compose.yaml
+docker-compose.yml
+Dockerfile
+dockerfile
+
+# Logs & scan reports
+*.log
+trivyfs.txt
+dependency-check-report.*
