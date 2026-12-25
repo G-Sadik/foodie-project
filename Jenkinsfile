@@ -5,7 +5,12 @@ pipeline {
         nodejs 'node-js'
     }
     environment {
-        SCANNER_HOME = tool 'sonar'
+        SCANNER_HOME   = tool 'sonar'
+        IMAGE_NAME     = 'sadik18/foodie'
+        IMAGE_TAG      = "${env.BUILD_NUMBER}"        
+        IMAGE_FULL     = "${IMAGE_NAME}:${IMAGE_TAG}" 
+        CONTAINER_NAME = 'foodie-c2'
+        APP_PORT       = '3000'
     }
     stages {
         stage('cleanWS') {
@@ -38,33 +43,34 @@ pipeline {
                 dependencyCheckPublisher pattern: '**/dependency-check-report.xml'
             }
         }
-        stage('image-build') {
-            steps {
-                sh 'docker build -t sadik18/foodie:2 .'
-            }
-        }
         stage('trivy-fs') {
             steps {
                 sh 'trivy fs . > trivyfs.txt'
             }
         }
+        stage('image-build') {
+            steps {
+                sh "docker build -t ${IMAGE_FULL} ."
+            }
+        }
         stage('image-scan') {
             steps {
-                sh 'trivy image sadik18/foodie:2'
+                sh "trivy image ${IMAGE_FULL}"
             }
         }
         stage('image-push') {
             steps {
                 script {
                     withDockerRegistry(credentialsId: 'dockerhub') {
-                        sh 'docker push sadik18/foodie:2'
+                        sh "docker push ${IMAGE_FULL}"
                     }
                 }
             }
         }
         stage('deploy-container') {
             steps {
-                sh 'docker run -itd --name foodie-c2 -p 3000:3000 sadik18/foodie:2'
+                sh "docker rm ${CONTAINER_NAME} -f  || true"
+                sh "docker run -d --name ${CONTAINER_NAME} -p ${APP_PORT}:${APP_PORT} ${IMAGE_FULL}"
             }
         }
     }
